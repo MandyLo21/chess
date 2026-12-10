@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- iOS / Android 加入主畫面全螢幕 Web App 支援 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="雅韻象棋">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#F4EFE6">
+    <title>雅韻象棋 - 護眼專業版（手機・平板・電腦雙模式）</title>
+    <style>
+        /* ==========================================================================
+           1. 護眼色彩變數與全域主題設定 (Curated Eye-Care Themes)
+           ========================================================================== */
+        :root {
+            /* 主題一：羊皮紙 (Warm Parchment - 低藍光護眼) */
+            --bg-main: #F4EFE6;
+            --bg-panel: #FAF7F2;
+            --bg-board: #E8DEC8;
+            --board-border: #8C7355;
+            --board-line: #6E583E;
+            --board-river-text: #7A6348;
+            --text-primary: #2C2825;
+            --text-secondary: #685D52;
+            --accent-color: #8B5A2B;
+            --accent-hover: #70461E;
+            --btn-bg: #EBE3D5;
+            --btn-border: #CFC2AD;
+            --shadow-soft: 0 6px 20px rgba(44, 40, 37, 0.12);
+
+            /* 棋子立體質感配色 */
+            --piece-bg: radial-gradient(circle at 35% 32%, #FFFDF9, #EFE5D1 68%, #D8C7A6);
+            --piece-border: #B8A27C;
+            --piece-back-bg: radial-gradient(circle at 35% 32%, #8A9A7B, #647556 72%, #4B5940);
+            --piece-back-border: #3E4A35;
+            --red-piece: #B83B2A;
+            --black-piece: #24292E;
+
+            /* 互動提示色 */
+            --highlight-select: #D97706;
+            --highlight-last-move: rgba(180, 120, 40, 0.32);
+            --valid-dot: rgba(46, 125, 50, 0.72);
+            --capture-ring: rgba(184, 59, 42, 0.85);
+        }
+
+        /* 主題二：豆沙綠 (Eye-Care Sage Green - 舒緩視覺疲勞) */
+        [data-theme="sage"] {
+            --bg-main: #E3EDCD;
+            --bg-panel: #EFF5E1;
+            --bg-board: #D2E2B8;
+            --board-border: #557044;
+            --board-line: #3E5431;
+            --board-river-text: #4D663D;
+            --text-primary: #1F2D1E;
+            --text-secondary: #485C46;
+            --accent-color: #3F6B36;
+            --accent-hover: #2E5227;
+            --btn-bg: #D7E5C0;
+            --btn-border: #AFC491;
+            --shadow-soft: 0 6px 20px rgba(31, 45, 30, 0.12);
+
+            --piece-bg: radial-gradient(circle at 35% 32%, #FCFDF9, #E6EED8 68%, #CBD9B6);
+            --piece-border: #93A878;
+            --piece-back-bg: radial-gradient(circle at 35% 32%, #6E8A63, #4F6945 72%, #394F31);
+            --piece-back-border: #2A3B23;
+            --red-piece: #B83B2A;
+            --black-piece: #1E2920;
+        }
+
+        /* 主題三：暖琥珀 (Night Warm Amber - 夜間暗光環境護眼) */
+        [data-theme="dark"] {
+            --bg-main: #1E1B18;
+            --bg-panel: #26221E;
+            --bg-board: #2A2520;
+            --board-border: #6E5D46;
+            --board-line: #8C785B;
+            --board-river-text: #9E896A;
+            --text-primary: #E6DEC8;
+            --text-secondary: #A69B88;
+            --accent-color: #C28840;
+            --accent-hover: #D99B4E;
+            --btn-bg: #332E28;
+            --btn-border: #4D453B;
+            --shadow-soft: 0 8px 26px rgba(0, 0, 0, 0.45);
+
+            --piece-bg: radial-gradient(circle at 35% 32%, #EAE2D2, #D1C4AB 68%, #B3A384);
+            --piece-border: #7A6B52;
+            --piece-back-bg: radial-gradient(circle at 35% 32%, #5C6B54, #414D3B 72%, #2D3629);
+            --piece-back-border: #22291E;
+            --red-piece: #B83B2A;
+            --black-piece: #181D24;
+            --valid-dot: rgba(102, 187, 106, 0.8);
+        }
+
+        /* ==========================================================================
+           2. 觸控優化與動態視窗架構 (Mobile/Tablet Viewport & Touch UX)
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100dvh;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+            transition: background-color 0.25s ease, color 0.25s ease;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        .app-shell {
+            width: 100%;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            padding-left: env(safe-area-inset-left, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
+        }
+
+        /* ==========================================================================
+           3. 頂部精簡導覽列 (Compact Responsive Header)
+           ========================================================================== */
+        header {
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 8px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid var(--btn-border);
+            flex-shrink: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--piece-bg);
+            border: 2px solid var(--red-piece);
+            color: var(--red-piece);
+            font-family: "Kaiti", "BiauKai", "DFKai-SB", "Noto Serif TC", "Songti TC", serif;
+            font-weight: 900;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+            flex-shrink: 0;
+        }
+
+        .brand-titles {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+
+        .brand h1 {
+            font-size: clamp(1.05rem, 2.5vw, 1.25rem);
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .brand-tag {
+            font-size: 0.72rem;
+            padding: 2px 7px;
+            border-radius: 10px;
+            background-color: var(--btn-bg);
+            color: var(--text-secondary);
+            border: 1px solid var(--btn-border);
+            white-space: nowrap;
+        }
+
+        .header-tools {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .theme-switcher {
+            display: flex;
+            gap: 3px;
+            background: var(--bg-panel);
+            padding: 3px;
+            border-radius: 18px;
+            border: 1px solid var(--btn-border);
+        }
+
+        .theme-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            padding: 5px 10px;
+            min-height: 32px;
+            border-radius: 14px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: all 0.2s;
+        }
+
+        .theme-btn.active {
+            background: var(--accent-color);
+            color: #FFF;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+
+        .icon-toggle-btn {
+            min-width: 36px;
+            min-height: 36px;
+            border-radius: 50%;
+            border: 1px solid var(--btn-border);
+            background: var(--bg-panel);
+            color: var(--text-primary);
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .icon-toggle-btn.muted {
+            opacity: 0.5;
+        }
+
+        /* ==========================================================================
+           4. 主舞台佈局：自適應手機直屏、平板與桌機 (Adaptive Theatre Layout)
+           ========================================================================== */
+        .main-stage {
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 10px;
+            gap: 8px;
+        }
+
+        /* 手機版上方精簡狀態條 (Tablet/Desktop 整合進側邊面板) */
+        .mobile-status-strip {
+            width: 100%;
+            max-width: 520px;
+            background: var(--bg-panel);
+            border: 1px solid var(--btn-border);
+            border-radius: 10px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .turn-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            white-space: nowrap;
+            padding: 3px 9px;
+            border-radius: 14px;
+            background: var(--bg-main);
+            border: 1px solid var(--btn-border);
+        }
+
+        .turn-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .turn-dot.red { background-color: var(--red-piece); box-shadow: 0 0 5px var(--red-piece); }
+        .turn-dot.black { background-color: var(--black-piece); box-shadow: 0 0 5px var(--black-piece); }
+        .turn-dot.unknown { background-color: var(--accent-color); }
+
+        .strip-msg {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            text-align: right;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+        }
+
+        .status-alert {
+            color: #C53030 !important;
+            font-weight: 800;
+            animation: pulseText 1.1s infinite;
+        }
+
+        @keyframes pulseText {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* 棋盤外框容器 */
+        .board-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            width: 100%;
+        }
+
+        .board-frame {
+            background-color: var(--bg-board);
+            padding: clamp(8px, 1.8vw, 14px);
+            border-radius: 12px;
+            border: 2.5px solid var(--board-border);
+            box-shadow: var(--shadow-soft), inset 0 0 16px rgba(0,0,0,0.06);
+            position: relative;
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+
+        /* ==========================================================================
+           5. 拇指友善控制面板 (Mobile Bottom Dock & Tablet/Desktop Side Panel)
+           ========================================================================== */
+        .control-dock {
+            width: 100%;
+            max-width: 520px;
+            background-color: var(--bg-panel);
+            border: 1px solid var(--btn-border);
+            border-radius: 14px;
+            padding: 10px 12px;
+            box-shadow: var(--shadow-soft);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .dock-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .segmented-control {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: var(--bg-main);
+            padding: 3px;
+            border-radius: 10px;
+            border: 1px solid var(--btn-border);
+            gap: 3px;
+        }
+
+        .segmented-control.three-cols {
+            grid-template-columns: 1fr 1fr 1fr;
+        }
+
+        .seg-btn {
+            min-height: 38px;
+            padding: 4px 6px;
+            border: none;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+        .seg-btn.active {
+            background: var(--accent-color);
+            color: #FFF;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+
+        .action-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+        }
+
+        .action-btn {
+            min-height: 44px; /* 符合 Apple/Android 44px 最低觸控熱區規範 */
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--btn-border);
+            background-color: var(--btn-bg);
+            color: var(--text-primary);
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: transform 0.1s, background-color 0.15s;
+        }
+
+        .action-btn:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+
+        .action-btn.primary {
+            background-color: var(--accent-color);
+            color: #FFF;
+            border-color: var(--accent-color);
+        }
+
+        /* 桌面與大平板專用的詳細資訊與戰況面板 */
+        .desktop-info-box {
+            display: none;
+        }
+
+        /* ==========================================================================
+           6. 平板與桌機響應式斷點 (>= 820px: iPad 橫向 / 桌機雙欄劇院佈局)
+           ========================================================================== */
+        @media (min-width: 820px) {
+            header {
+                padding: 12px 24px;
+            }
+
+            .main-stage {
+                flex-direction: row;
+                align-items: center;
+                justify-content: center;
+                gap: 28px;
+                padding: 16px 24px;
+            }
+
+            .board-wrapper {
+                width: auto;
+                flex: initial;
+            }
+
+            .mobile-status-strip {
+                display: none;
+            }
+
+            .control-dock {
+                width: 330px;
+                max-width: 330px;
+                padding: 20px;
+                gap: 16px;
+            }
+
+            .dock-row {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+
+            .action-row {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .action-row .rules-trigger-btn {
+                grid-column: span 2;
+            }
+
+            .desktop-info-box {
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .desktop-status-card {
+                background: var(--bg-main);
+                border: 1px solid var(--btn-border);
+                border-radius: 12px;
+                padding: 14px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .desktop-status-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                font-weight: 700;
+                font-size: 0.95rem;
+            }
+
+            .desktop-msg {
+                font-size: 0.88rem;
+                color: var(--text-secondary);
+                line-height: 1.45;
+                min-height: 40px;
+            }
+
+            .captured-tray {
+                background: var(--bg-main);
+                border: 1px solid var(--btn-border);
+                border-radius: 10px;
+                padding: 10px 12px;
+                font-size: 0.8rem;
+                color: var(--text-secondary);
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .captured-row {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                min-height: 22px;
+                flex-wrap: wrap;
+            }
+
+            .mini-cap {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 22px;
+                height: 22px;
+                border-radius: 50%;
+                font-family: "Kaiti", "BiauKai", "DFKai-SB", serif;
+                font-weight: 900;
+                font-size: 13px;
+                background: var(--piece-bg);
+                border: 1px solid var(--piece-border);
+            }
+            .mini-cap.red { color: var(--red-piece); }
+            .mini-cap.black { color: var(--black-piece); }
+        }
+
+        /* ==========================================================================
+           7. 棋盤與立體棋子樣式 (Boards & 3D Bevel Pieces)
+           ========================================================================== */
+        .xiangqi-board {
+            position: relative;
+            background-color: var(--bg-board);
+            border: 1.5px solid var(--board-line);
+            touch-action: manipulation;
+        }
+
+        .board-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .banqi-board {
+            position: relative;
+            background-color: var(--bg-board);
+            border: 2px solid var(--board-line);
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            touch-action: manipulation;
+        }
+
+        /* 手機直屏時暗棋自動轉為 4列 x 8行 直向大格子，手指點擊更精準！ */
+        @media (max-width: 560px) {
+            .banqi-board.portrait-grid {
+                grid-template-columns: repeat(4, 1fr);
+                grid-template-rows: repeat(8, 1fr);
+            }
+        }
+
+        .banqi-cell {
+            border: 1px solid var(--board-line);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .banqi-cell.last-move {
+            background-color: var(--highlight-last-move);
+        }
+
+        .piece {
+            position: absolute;
+            border-radius: 50%;
+            background: var(--piece-bg);
+            border: 2px solid var(--piece-border);
+            box-shadow:
+                0 3px 6px rgba(0, 0, 0, 0.26),
+                inset 0 2px 3px rgba(255, 255, 255, 0.75),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.16);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: "Kaiti", "BiauKai", "DFKai-SB", "Noto Serif TC", "Songti TC", serif;
+            font-weight: 900;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s;
+            z-index: 10;
+        }
+
+        .piece::after {
+            content: '';
+            position: absolute;
+            inset: 2.5px;
+            border-radius: 50%;
+            border: 1px solid currentColor;
+            opacity: 0.35;
+            pointer-events: none;
+        }
+
+        .piece.red { color: var(--red-piece); }
+        .piece.black { color: var(--black-piece); }
+
+        .piece.hidden-piece {
+            background: var(--piece-back-bg);
+            border-color: var(--piece-back-border);
+            color: transparent;
+        }
+
+        .piece.hidden-piece::after {
+            border-color: rgba(255, 255, 255, 0.28);
+            border-style: dashed;
+        }
+
+        .piece.selected {
+            transform: scale(1.1) translateY(-3px);
+            box-shadow:
+                0 0 0 3px var(--highlight-select),
+                0 8px 16px rgba(0, 0, 0, 0.35);
+            z-index: 20;
+            animation: breatheSelect 1.4s infinite ease-in-out;
+        }
+
+        @keyframes breatheSelect {
+            0%, 100% { box-shadow: 0 0 0 3px var(--highlight-select), 0 8px 16px rgba(0, 0, 0, 0.35); }
+            50% { box-shadow: 0 0 0 5px rgba(217, 119, 6, 0.45), 0 8px 18px rgba(0, 0, 0, 0.4); }
+        }
+
+        .banqi-cell .piece {
+            position: relative;
+            width: 84%;
+            height: 84%;
+        }
+
+        .grid-node {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            cursor: pointer;
+            touch-action: manipulation;
+            z-index: 15;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .valid-move-dot {
+            width: 34%;
+            height: 34%;
+            border-radius: 50%;
+            background-color: var(--valid-dot);
+            box-shadow: 0 0 6px rgba(46, 125, 50, 0.45);
+            pointer-events: none;
+        }
+
+        .capture-target-ring {
+            position: absolute;
+            inset: -3px;
+            border-radius: 50%;
+            border: 3px dashed var(--capture-ring);
+            animation: spinRing 8s linear infinite;
+            pointer-events: none;
+            z-index: 25;
+        }
+
+        @keyframes spinRing {
+            100% { transform: rotate(360deg); }
+        }
+
+        .last-move-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            border: 2px solid var(--highlight-select);
+            background-color: var(--highlight-last-move);
+            border-radius: 8px;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* ==========================================================================
+           8. 彈窗系統：勝負結算與規則說明 (Custom Modals)
+           ========================================================================== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(20, 18, 15, 0.62);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-box {
+            background: var(--bg-panel);
+            border: 2px solid var(--board-border);
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+            transform: translateY(14px);
+            transition: transform 0.22s ease;
+        }
+
+        .modal-overlay.show .modal-box {
+            transform: translateY(0);
+        }
+
+        .modal-title {
+            font-size: 1.35rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            color: var(--accent-color);
+        }
+
+        .modal-desc {
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            line-height: 1.55;
+            text-align: left;
+        }
+
+        .modal-desc.center-text {
+            text-align: center;
+        }
+    </style>
+</head>
+<body data-theme="parchment">
+    <div class="app-shell">
+        <!-- 頂部導覽列 -->
+        <header>
+            <div class="brand">
+                <div class="brand-icon">帥</div>
+                <div class="brand-titles">
+                    <h1>雅韻象棋</h1>
+                    <span class="brand-tag">護眼全裝置版</span>
+                </div>
+            </div>
+
+            <div class="header-tools">
+                <div class="theme-switcher" role="group" aria-label="護眼主題切換">
+                    <button class="theme-btn active" data-set-theme="parchment">羊皮紙</button>
+                    <button class="theme-btn" data-set-theme="sage">豆沙綠</button>
+                    <button class="theme-btn" data-set-theme="dark">暖琥珀</button>
+                </div>
+                <button class="icon-toggle-btn" id="btnSoundToggle" title="音效開關" aria-label="音效開關">🔊</button>
+            </div>
+        </header>
+
+        <!-- 主遊戲舞台 -->
+        <main class="main-stage">
+            <!-- 手機與直向平板專用頂部狀態條 -->
+            <div class="mobile-status-strip">
+                <div class="turn-pill">
+                    <span class="turn-dot red" id="mobileTurnDot"></span>
+                    <span id="mobileTurnText">紅方執棋</span>
+                </div>
+                <div class="strip-msg" id="mobileStatusMsg">紅方先手，請點選棋子</div>
+            </div>
+
+            <!-- 響應式棋盤區 -->
+            <section class="board-wrapper">
+                <div class="board-frame">
+                    <div id="boardMount"></div>
+                </div>
+            </section>
+
+            <!-- 拇指友善控制面板 (手機底部 / 平板與桌機右側) -->
+            <aside class="control-dock">
+                <!-- 桌機與橫向平板詳細狀態卡 -->
+                <div class="desktop-info-box">
+                    <div class="desktop-status-card">
+                        <div class="desktop-status-header">
+                            <span>當前回合</span>
+                            <div class="turn-pill">
+                                <span class="turn-dot red" id="desktopTurnDot"></span>
+                                <span id="desktopTurnText">紅方執棋</span>
+                            </div>
+                        </div>
+                        <div class="desktop-msg" id="desktopStatusMsg">紅方先手，請點擊棋子開始對局。</div>
+                    </div>
+
+                    <!-- 吃子戰況紀錄區 -->
+                    <div class="captured-tray">
+                        <div class="captured-row" id="capRedRow"><span>紅方陣亡：</span><span style="opacity:0.5">無</span></div>
+                        <div class="captured-row" id="capBlackRow"><span>黑方陣亡：</span><span style="opacity:0.5">無</span></div>
+                    </div>
+                </div>
+
+                <!-- 棋盤模式與對手設定 -->
+                <div class="dock-row">
+                    <div class="segmented-control" aria-label="棋盤模式">
+                        <button class="seg-btn active" id="btnModeXiangqi">大盤・象棋</button>
+                        <button class="seg-btn" id="btnModeBanqi">小盤・暗棋</button>
+                    </div>
+
+                    <div class="segmented-control three-cols" aria-label="對手模式">
+                        <button class="seg-btn active" data-opponent="ai-easy">AI 入門</button>
+                        <button class="seg-btn" data-opponent="ai-normal">AI 進階</button>
+                        <button class="seg-btn" data-opponent="pvp">雙人同機</button>
+                    </div>
+                </div>
+
+                <!-- 拇指觸控主操作按鈕列 -->
+                <div class="action-row">
+                    <button class="action-btn" id="btnUndo" disabled>↩ 悔棋</button>
+                    <button class="action-btn primary" id="btnRestart">↻ 新局</button>
+                    <button class="action-btn rules-trigger-btn" id="btnShowRules">📖 規則</button>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- 勝負結算彈窗 -->
+    <div class="modal-overlay" id="resultModal">
+        <div class="modal-box">
+            <div class="modal-title" id="modalTitle">對局結束</div>
+            <div class="modal-desc center-text" id="modalDesc">紅方獲得勝利！</div>
+            <button class="action-btn primary" style="width: 100%;" id="btnModalRestart">再來一局</button>
+        </div>
+    </div>
+
+    <!-- 規則說明彈窗 (節省手機畫面空間，點擊隨時查閱) -->
+    <div class="modal-overlay" id="rulesModal">
+        <div class="modal-box">
+            <div class="modal-title" id="rulesModalTitle">棋規說明</div>
+            <div class="modal-desc" id="rulesModalDesc"></div>
+            <button class="action-btn primary" style="width: 100%;" id="btnCloseRules">我知道了</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ==========================================================================
+         * 雅韻象棋全裝置引擎 (手機 / 平板 / 電腦自適應)
+         * 零外部依賴，內建 Web Audio 木質音效合成、大盤象棋與小盤台灣暗棋完整規則
+         * ==========================================================================
+         */
+
+        const PIECE_LABELS = {
+            red:   { K: '帥', A: '仕', E: '相', R: '俥', H: '傌', C: '炮', P: '兵' },
+            black: { K: '將', A: '士', E: '象', R: '車', H: '馬', C: '包', P: '卒' }
+        };
+
+        const BANQI_RANK = { K: 7, A: 6, E: 5, R: 4, H: 3, C: 2, P: 1 };
+        const XIANGQI_VALUE = { K: 10000, R: 900, C: 450, H: 400, E: 200, A: 200, P: 100 };
+
+        const THEME_META_COLORS = {
+            parchment: '#F4EFE6',
+            sage: '#E3EDCD',
+            dark: '#1E1B18'
+        };
+
+        // 全域遊戲狀態
+        const AppState = {
+            mode: 'xiangqi',        // 'xiangqi' | 'banqi'
+            opponent: 'ai-easy',    // 'ai-easy' | 'ai-normal' | 'pvp'
+            turn: 'red',
+            playerColors: { p1: null, p2: null },
+            board: [],
+            selected: null,
+            validMoves: [],
+            lastMove: null,
+            captured: { red: [], black: [] },
+            history: [],
+            gameOver: false,
+            aiThinking: false,
+            soundEnabled: true
+        };
+
+        const DOM = {
+            boardMount: document.getElementById('boardMount'),
+            mobileTurnDot: document.getElementById('mobileTurnDot'),
+            mobileTurnText: document.getElementById('mobileTurnText'),
+            mobileStatusMsg: document.getElementById('mobileStatusMsg'),
+            desktopTurnDot: document.getElementById('desktopTurnDot'),
+            desktopTurnText: document.getElementById('desktopTurnText'),
+            desktopStatusMsg: document.getElementById('desktopStatusMsg'),
+            capRedRow: document.getElementById('capRedRow'),
+            capBlackRow: document.getElementById('capBlackRow'),
+            btnUndo: document.getElementById('btnUndo'),
+            btnRestart: document.getElementById('btnRestart'),
+            btnSoundToggle: document.getElementById('btnSoundToggle'),
+            resultModal: document.getElementById('resultModal'),
+            modalTitle: document.getElementById('modalTitle'),
+            modalDesc: document.getElementById('modalDesc'),
+            btnModalRestart: document.getElementById('btnModalRestart'),
+            rulesModal: document.getElementById('rulesModal'),
+            rulesModalTitle: document.getElementById('rulesModalTitle'),
+            rulesModalDesc: document.getElementById('rulesModalDesc')
+        };
+
+        /* ==========================================================================
+           零外部檔案木質棋子音效合成器 (Web Audio API)
+           ========================================================================== */
+        const SoundFX = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+            play(type) {
+                if (!AppState.soundEnabled) return;
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    if (type === 'move' || type === 'flip') {
+                        // 清脆木質落子聲
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(type === 'flip' ? 340 : 260, now);
+                        osc.frequency.exponentialRampToValueAtTime(85, now + 0.08);
+                        gain.gain.setValueAtTime(0.32, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.085);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.09);
+                    } else if (type === 'capture') {
+                        // 沉穩有力吃子聲
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(190, now);
+                        osc.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+                        gain.gain.setValueAtTime(0.48, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.16);
+                    } else if (type === 'check') {
+                        // 將軍警示雙音
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(520, now);
+                        osc.frequency.setValueAtTime(660, now + 0.11);
+                        gain.gain.setValueAtTime(0.28, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.25);
+                    }
+                } catch (e) {
+                    // 忽略部分瀏覽器靜音限制錯誤
+                }
+            }
+        };
+
+        /* ==========================================================================
+           一、初始化與事件綁定
+           ========================================================================== */
+        function initApp() {
+            // 主題切換 (同步更新手機瀏覽器頂部狀態列顏色)
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const theme = btn.dataset.setTheme;
+                    document.body.setAttribute('data-theme', theme);
+                    const metaTheme = document.querySelector('meta[name="theme-color"]');
+                    if (metaTheme && THEME_META_COLORS[theme]) {
+                        metaTheme.setAttribute('content', THEME_META_COLORS[theme]);
+                    }
+                });
+            });
+
+            // 音效開關
+            DOM.btnSoundToggle.addEventListener('click', () => {
+                AppState.soundEnabled = !AppState.soundEnabled;
+                DOM.btnSoundToggle.textContent = AppState.soundEnabled ? '🔊' : '🔇';
+                DOM.btnSoundToggle.classList.toggle('muted', !AppState.soundEnabled);
+                if (AppState.soundEnabled) SoundFX.play('move');
+            });
+
+            // 模式切換
+            document.getElementById('btnModeXiangqi').addEventListener('click', (e) => {
+                if (AppState.mode !== 'xiangqi') switchMode('xiangqi', e.target);
+            });
+            document.getElementById('btnModeBanqi').addEventListener('click', (e) => {
+                if (AppState.mode !== 'banqi') switchMode('banqi', e.target);
+            });
+
+            // 對手切換
+            document.querySelectorAll('[data-opponent]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-opponent]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    AppState.opponent = btn.dataset.opponent;
+                    startNewGame();
+                });
+            });
+
+            // 功能按鈕
+            DOM.btnUndo.addEventListener('click', undoMove);
+            DOM.btnRestart.addEventListener('click', startNewGame);
+            DOM.btnModalRestart.addEventListener('click', () => {
+                DOM.resultModal.classList.remove('show');
+                startNewGame();
+            });
+
+            // 規則彈窗
+            document.getElementById('btnShowRules').addEventListener('click', openRulesModal);
+            document.getElementById('btnCloseRules').addEventListener('click', () => {
+                DOM.rulesModal.classList.remove('show');
+            });
+            DOM.rulesModal.addEventListener('click', (e) => {
+                if (e.target === DOM.rulesModal) DOM.rulesModal.classList.remove('show');
+            });
+
+            // 螢幕旋轉或視窗縮放時即時重繪棋盤尺寸
+            let resizeTimer = null;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(renderBoard, 60);
+            });
+
+            startNewGame();
+        }
+
+        function switchMode(newMode, activeBtn) {
+            AppState.mode = newMode;
+            document.getElementById('btnModeXiangqi').classList.remove('active');
+            document.getElementById('btnModeBanqi').classList.remove('active');
+            activeBtn.classList.add('active');
+            startNewGame();
+        }
+
+        function openRulesModal() {
+            if (AppState.mode === 'xiangqi') {
+                DOM.rulesModalTitle.textContent = '大盤・標準中國象棋規則';
+                DOM.rulesModalDesc.innerHTML = `
+                    • <strong>基本行棋</strong>：紅先黑後，點擊己方棋子後，棋盤上會顯示<strong>綠點（可走步位）</strong>與<strong>紅圈（可吃目標）</strong>。<br><br>
+                    • <strong>王不見王</strong>：雙方帥、將不可在同一直線上直接照面（中間必須有至少一顆棋子阻隔）。<br><br>
+                    • <strong>勝負判定</strong>：將死對方帥/將，或使對方無任何合法步數（困斃）即獲勝。
+                `;
+            } else {
+                DOM.rulesModalTitle.textContent = '小盤・台灣暗棋規則';
+                DOM.rulesModalDesc.innerHTML = `
+                    • <strong>翻牌定色</strong>：開局全數蓋牌，點擊任一棋子翻開，首翻棋色即為您的陣營。<br><br>
+                    • <strong>階級大小</strong>：帥(將) ＞ 仕(士) ＞ 相(象) ＞ 俥(車) ＞ 傌(馬) ＞ 炮(包) ＞ 兵(卒)，同級可互吃。<br><br>
+                    • <strong>特殊吃法</strong>：<strong>兵/卒可吃帥/將</strong>（帥不可吃兵）；<strong>炮/包必須隔一顆棋子</strong>跳吃直線上的任意已翻開敵子（不受階級限制）。
+                `;
+            }
+            DOM.rulesModal.classList.add('show');
+        }
+
+        function startNewGame() {
+            AppState.selected = null;
+            AppState.validMoves = [];
+            AppState.lastMove = null;
+            AppState.captured = { red: [], black: [] };
+            AppState.history = [];
+            AppState.gameOver = false;
+            AppState.aiThinking = false;
+            DOM.btnUndo.disabled = true;
+
+            if (AppState.mode === 'xiangqi') {
+                initXiangqiBoard();
+            } else {
+                initBanqiBoard();
+            }
+
+            updateStatusUI();
+            updateCapturedUI();
+            renderBoard();
+        }
+
+        /* ==========================================================================
+           二、大盤標準象棋邏輯 (9x10 Standard Xiangqi)
+           ========================================================================== */
+        function initXiangqiBoard() {
+            AppState.turn = 'red';
+            const b = Array.from({ length: 10 }, () => Array(9).fill(null));
+            const backRow = ['R', 'H', 'E', 'A', 'K', 'A', 'E', 'H', 'R'];
+
+            backRow.forEach((type, c) => b[0][c] = { color: 'black', type });
+            b[2][1] = { color: 'black', type: 'C' };
+            b[2][7] = { color: 'black', type: 'C' };
+            [0, 2, 4, 6, 8].forEach(c => b[3][c] = { color: 'black', type: 'P' });
+
+            backRow.forEach((type, c) => b[9][c] = { color: 'red', type });
+            b[7][1] = { color: 'red', type: 'C' };
+            b[7][7] = { color: 'red', type: 'C' };
+            [0, 2, 4, 6, 8].forEach(c => b[6][c] = { color: 'red', type: 'P' });
+
+            AppState.board = b;
+            setStatusMessage('紅方先手，請點選棋子移動', false);
+        }
+
+        function getXiangqiValidMoves(board, r, c) {
+            const piece = board[r][c];
+            if (!piece) return [];
+
+            const rawMoves = getXiangqiPseudoMoves(board, r, c, piece);
+            const legalMoves = [];
+
+            for (const move of rawMoves) {
+                const simBoard = cloneBoard(board);
+                simBoard[move.r][move.c] = simBoard[r][c];
+                simBoard[r][c] = null;
+
+                if (!isKingInCheck(simBoard, piece.color) && !areKingsFacing(simBoard)) {
+                    legalMoves.push({
+                        r: move.r,
+                        c: move.c,
+                        isCapture: board[move.r][move.c] !== null
+                    });
+                }
+            }
+            return legalMoves;
+        }
+
+        function getXiangqiPseudoMoves(board, r, c, piece) {
+            const moves = [];
+            const { color, type } = piece;
+            const inBounds = (nr, nc) => nr >= 0 && nr < 10 && nc >= 0 && nc < 9;
+            const isEnemyOrEmpty = (nr, nc) => !board[nr][nc] || board[nr][nc].color !== color;
+
+            if (type === 'R') {
+                for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+                    let nr = r + dr, nc = c + dc;
+                    while (inBounds(nr, nc)) {
+                        if (!board[nr][nc]) moves.push({ r: nr, c: nc });
+                        else {
+                            if (board[nr][nc].color !== color) moves.push({ r: nr, c: nc });
+                            break;
+                        }
+                        nr += dr; nc += dc;
+                    }
+                }
+            } else if (type === 'C') {
+                for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+                    let nr = r + dr, nc = c + dc, jumped = false;
+                    while (inBounds(nr, nc)) {
+                        if (!jumped) {
+                            if (!board[nr][nc]) moves.push({ r: nr, c: nc });
+                            else jumped = true;
+                        } else if (board[nr][nc]) {
+                            if (board[nr][nc].color !== color) moves.push({ r: nr, c: nc });
+                            break;
+                        }
+                        nr += dr; nc += dc;
+                    }
+                }
+            } else if (type === 'H') {
+                const steps = [
+                    { dr: -2, dc: -1, lr: -1, lc: 0 }, { dr: -2, dc: 1, lr: -1, lc: 0 },
+                    { dr: 2, dc: -1, lr: 1, lc: 0 },   { dr: 2, dc: 1, lr: 1, lc: 0 },
+                    { dr: -1, dc: -2, lr: 0, lc: -1 }, { dr: 1, dc: -2, lr: 0, lc: -1 },
+                    { dr: -1, dc: 2, lr: 0, lc: 1 },   { dr: 1, dc: 2, lr: 0, lc: 1 }
+                ];
+                for (const s of steps) {
+                    const nr = r + s.dr, nc = c + s.dc, lr = r + s.lr, lc = c + s.lc;
+                    if (inBounds(nr, nc) && !board[lr][lc] && isEnemyOrEmpty(nr, nc)) moves.push({ r: nr, c: nc });
+                }
+            } else if (type === 'E') {
+                const steps = [
+                    { dr: -2, dc: -2, er: -1, ec: -1 }, { dr: -2, dc: 2, er: -1, ec: 1 },
+                    { dr: 2, dc: -2, er: 1, ec: -1 },   { dr: 2, dc: 2, er: 1, ec: 1 }
+                ];
+                for (const s of steps) {
+                    const nr = r + s.dr, nc = c + s.dc, er = r + s.er, ec = c + s.ec;
+                    const riverOk = color === 'red' ? nr >= 5 : nr <= 4;
+                    if (inBounds(nr, nc) && riverOk && !board[er][ec] && isEnemyOrEmpty(nr, nc)) moves.push({ r: nr, c: nc });
+                }
+            } else if (type === 'A') {
+                for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+                    const nr = r + dr, nc = c + dc;
+                    const inPalace = nc >= 3 && nc <= 5 && (color === 'red' ? nr >= 7 && nr <= 9 : nr >= 0 && nr <= 2);
+                    if (inPalace && isEnemyOrEmpty(nr, nc)) moves.push({ r: nr, c: nc });
+                }
+            } else if (type === 'K') {
+                for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+                    const nr = r + dr, nc = c + dc;
+                    const inPalace = nc >= 3 && nc <= 5 && (color === 'red' ? nr >= 7 && nr <= 9 : nr >= 0 && nr <= 2);
+                    if (inPalace && isEnemyOrEmpty(nr, nc)) moves.push({ r: nr, c: nc });
+                }
+            } else if (type === 'P') {
+                const forward = color === 'red' ? -1 : 1;
+                const crossed = color === 'red' ? r <= 4 : r >= 5;
+                if (inBounds(r + forward, c) && isEnemyOrEmpty(r + forward, c)) moves.push({ r: r + forward, c });
+                if (crossed) {
+                    for (const dc of [-1, 1]) {
+                        if (inBounds(r, c + dc) && isEnemyOrEmpty(r, c + dc)) moves.push({ r, c: c + dc });
+                    }
+                }
+            }
+            return moves;
+        }
+
+        function areKingsFacing(board) {
+            let redK = null, blackK = null;
+            for (let r = 0; r < 10; r++) {
+                for (let c = 3; c <= 5; c++) {
+                    const p = board[r][c];
+                    if (p && p.type === 'K') {
+                        if (p.color === 'red') redK = { r, c };
+                        else blackK = { r, c };
+                    }
+                }
+            }
+            if (!redK || !blackK || redK.c !== blackK.c) return false;
+            for (let r = blackK.r + 1; r < redK.r; r++) {
+                if (board[r][redK.c]) return false;
+            }
+            return true;
+        }
+
+        function isKingInCheck(board, color) {
+            let kingPos = null;
+            for (let r = 0; r < 10; r++) {
+                for (let c = 3; c <= 5; c++) {
+                    const p = board[r][c];
+                    if (p && p.color === color && p.type === 'K') {
+                        kingPos = { r, c };
+                        break;
+                    }
+                }
+            }
+            if (!kingPos) return true;
+            const enemyColor = color === 'red' ? 'black' : 'red';
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const p = board[r][c];
+                    if (p && p.color === enemyColor) {
+                        if (getXiangqiPseudoMoves(board, r, c, p).some(m => m.r === kingPos.r && m.c === kingPos.c)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        function hasAnyLegalXiangqiMove(board, color) {
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const p = board[r][c];
+                    if (p && p.color === color && getXiangqiValidMoves(board, r, c).length > 0) return true;
+                }
+            }
+            return false;
+        }
+
+        /* ==========================================================================
+           三、小盤台灣暗棋邏輯 (4x8 Taiwanese Dark Chess)
+           ========================================================================== */
+        function initBanqiBoard() {
+            AppState.turn = null;
+            AppState.playerColors = { p1: null, p2: null };
+
+            const pool = [];
+            const counts = { K: 1, A: 2, E: 2, R: 2, H: 2, C: 2, P: 5 };
+            ['red', 'black'].forEach(color => {
+                Object.entries(counts).forEach(([type, count]) => {
+                    for (let i = 0; i < count; i++) pool.push({ color, type, revealed: false });
+                });
+            });
+
+            for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+
+            const b = [];
+            let idx = 0;
+            for (let r = 0; r < 4; r++) {
+                const row = [];
+                for (let c = 0; c < 8; c++) row.push(pool[idx++]);
+                b.push(row);
+            }
+            AppState.board = b;
+            setStatusMessage('點選任一蓋牌翻開，首翻棋色即為您的陣營！', false);
+        }
+
+        function canBanqiCapture(attacker, target) {
+            if (!target || !target.revealed || attacker.color === target.color) return false;
+            if (attacker.type === 'C') return true;
+            if (attacker.type === 'P' && target.type === 'K') return true;
+            if (attacker.type === 'K' && target.type === 'P') return false;
+            return BANQI_RANK[attacker.type] >= BANQI_RANK[target.type];
+        }
+
+        function getBanqiValidMoves(board, r, c) {
+            const piece = board[r][c];
+            if (!piece || !piece.revealed) return [];
+            const moves = [];
+            const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+            const inBounds = (nr, nc) => nr >= 0 && nr < 4 && nc >= 0 && nc < 8;
+
+            for (const [dr, dc] of dirs) {
+                const nr = r + dr, nc = c + dc;
+                if (!inBounds(nr, nc)) continue;
+                const target = board[nr][nc];
+                if (!target) {
+                    moves.push({ r: nr, c: nc, isCapture: false });
+                } else if (piece.type !== 'C' && canBanqiCapture(piece, target)) {
+                    moves.push({ r: nr, c: nc, isCapture: true });
+                }
+            }
+
+            if (piece.type === 'C') {
+                for (const [dr, dc] of dirs) {
+                    let nr = r + dr, nc = c + dc, screenCount = 0;
+                    while (inBounds(nr, nc)) {
+                        const cell = board[nr][nc];
+                        if (cell) {
+                            screenCount++;
+                            if (screenCount === 2) {
+                                if (cell.revealed && cell.color !== piece.color) {
+                                    moves.push({ r: nr, c: nc, isCapture: true });
+                                }
+                                break;
+                            }
+                        }
+                        nr += dr; nc += dc;
+                    }
+                }
+            }
+            return moves;
+        }
+
+        function checkBanqiGameOver() {
+            let redAlive = 0, blackAlive = 0, hasUnrevealed = false;
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = AppState.board[r][c];
+                    if (p) {
+                        if (!p.revealed) hasUnrevealed = true;
+                        if (p.color === 'red') redAlive++;
+                        else blackAlive++;
+                    }
+                }
+            }
+
+            if (redAlive === 0) {
+                endGame('黑方獲勝！', '紅方棋子已全數陣亡，黑方取得最終勝利。');
+                return true;
+            }
+            if (blackAlive === 0) {
+                endGame('紅方獲勝！', '黑方棋子已全數陣亡，紅方取得最終勝利。');
+                return true;
+            }
+
+            if (!hasUnrevealed && AppState.turn) {
+                let canMove = false;
+                for (let r = 0; r < 4; r++) {
+                    for (let c = 0; c < 8; c++) {
+                        const p = AppState.board[r][c];
+                        if (p && p.revealed && p.color === AppState.turn && getBanqiValidMoves(AppState.board, r, c).length > 0) {
+                            canMove = true;
+                            break;
+                        }
+                    }
+                }
+                if (!canMove) {
+                    const winner = AppState.turn === 'red' ? '黑方' : '紅方';
+                    const loser = AppState.turn === 'red' ? '紅方' : '黑方';
+                    endGame(`${winner}獲勝！`, `${loser}已無任何合法步數可走（困斃）。`);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /* ==========================================================================
+           四、玩家觸控與點擊處理 (Touch & Click Handlers)
+           ========================================================================== */
+        function handleCellClick(r, c) {
+            if (AppState.gameOver || AppState.aiThinking) return;
+
+            if (AppState.opponent !== 'pvp') {
+                const aiColor = AppState.mode === 'xiangqi' ? 'black' : AppState.playerColors.p2;
+                if (AppState.turn && AppState.turn === aiColor) return;
+            }
+
+            if (AppState.mode === 'xiangqi') handleXiangqiClick(r, c);
+            else handleBanqiClick(r, c);
+        }
+
+        function handleXiangqiClick(r, c) {
+            const clickedPiece = AppState.board[r][c];
+            const targetMove = AppState.validMoves.find(m => m.r === r && m.c === c);
+
+            if (AppState.selected && targetMove) {
+                executeXiangqiMove(AppState.selected.r, AppState.selected.c, r, c);
+                return;
+            }
+
+            if (clickedPiece && clickedPiece.color === AppState.turn) {
+                AppState.selected = { r, c };
+                AppState.validMoves = getXiangqiValidMoves(AppState.board, r, c);
+                renderBoard();
+                return;
+            }
+
+            AppState.selected = null;
+            AppState.validMoves = [];
+            renderBoard();
+        }
+
+        function executeXiangqiMove(fromR, fromC, toR, toC) {
+            saveHistorySnapshot();
+            const movingPiece = AppState.board[fromR][fromC];
+            const targetPiece = AppState.board[toR][toC];
+
+            if (targetPiece) {
+                AppState.captured[targetPiece.color].push(targetPiece.type);
+                updateCapturedUI();
+            }
+
+            AppState.board[toR][toC] = movingPiece;
+            AppState.board[fromR][fromC] = null;
+            AppState.lastMove = { from: { r: fromR, c: fromC }, to: { r: toR, c: toC } };
+            AppState.selected = null;
+            AppState.validMoves = [];
+
+            AppState.turn = AppState.turn === 'red' ? 'black' : 'red';
+            updateStatusUI();
+            renderBoard();
+
+            const inCheck = isKingInCheck(AppState.board, AppState.turn);
+            const hasMoves = hasAnyLegalXiangqiMove(AppState.board, AppState.turn);
+
+            if (!hasMoves) {
+                SoundFX.play('capture');
+                const winner = AppState.turn === 'red' ? '黑方' : '紅方';
+                const reason = inCheck ? '絕殺（將死）！' : '困斃（無子可動）！';
+                endGame(`${winner}獲勝！`, `${winner}精彩完成${reason}`);
+                return;
+            }
+
+            if (inCheck) {
+                SoundFX.play('check');
+                const sideName = AppState.turn === 'red' ? '紅方' : '黑方';
+                setStatusMessage(`⚠️ 將軍！${sideName}帥/將正受威脅，請應將！`, true);
+            } else {
+                SoundFX.play(targetPiece ? 'capture' : 'move');
+                const sideName = AppState.turn === 'red' ? '紅方' : '黑方';
+                setStatusMessage(`輪到${sideName}走棋`, false);
+            }
+
+            if (!AppState.gameOver && AppState.opponent !== 'pvp' && AppState.turn === 'black') {
+                triggerAIMove();
+            }
+        }
+
+        function handleBanqiClick(r, c) {
+            const cell = AppState.board[r][c];
+
+            if (cell && !cell.revealed) {
+                saveHistorySnapshot();
+                cell.revealed = true;
+                SoundFX.play('flip');
+                AppState.selected = null;
+                AppState.validMoves = [];
+                AppState.lastMove = { from: { r, c }, to: { r, c } };
+
+                if (AppState.turn === null) {
+                    AppState.playerColors.p1 = cell.color;
+                    AppState.playerColors.p2 = cell.color === 'red' ? 'black' : 'red';
+                    AppState.turn = AppState.playerColors.p2;
+                } else {
+                    AppState.turn = AppState.turn === 'red' ? 'black' : 'red';
+                }
+
+                updateStatusUI();
+                renderBoard();
+
+                if (!checkBanqiGameOver()) checkAndTriggerBanqiAI();
+                return;
+            }
+
+            const targetMove = AppState.validMoves.find(m => m.r === r && m.c === c);
+            if (AppState.selected && targetMove) {
+                saveHistorySnapshot();
+                const fromR = AppState.selected.r, fromC = AppState.selected.c;
+                const capturedPiece = AppState.board[r][c];
+
+                if (capturedPiece) {
+                    AppState.captured[capturedPiece.color].push(capturedPiece.type);
+                    updateCapturedUI();
+                    SoundFX.play('capture');
+                } else {
+                    SoundFX.play('move');
+                }
+
+                AppState.board[r][c] = AppState.board[fromR][fromC];
+                AppState.board[fromR][fromC] = null;
+                AppState.lastMove = { from: { r: fromR, c: fromC }, to: { r, c } };
+                AppState.selected = null;
+                AppState.validMoves = [];
+                AppState.turn = AppState.turn === 'red' ? 'black' : 'red';
+
+                updateStatusUI();
+                renderBoard();
+
+                if (!checkBanqiGameOver()) checkAndTriggerBanqiAI();
+                return;
+            }
+
+            if (cell && cell.revealed && cell.color === AppState.turn) {
+                AppState.selected = { r, c };
+                AppState.validMoves = getBanqiValidMoves(AppState.board, r, c);
+                renderBoard();
+                return;
+            }
+
+            AppState.selected = null;
+            AppState.validMoves = [];
+            renderBoard();
+        }
+
+        function checkAndTriggerBanqiAI() {
+            if (!AppState.gameOver && AppState.opponent !== 'pvp' && AppState.turn === AppState.playerColors.p2) {
+                triggerAIMove();
+            }
+        }
+
+        /* ==========================================================================
+           五、電腦 AI 決策引擎 (入門 / 進階難度)
+           ========================================================================== */
+        function triggerAIMove() {
+            AppState.aiThinking = true;
+            setStatusMessage('電腦正在思考策略...', false);
+
+            setTimeout(() => {
+                if (AppState.gameOver) return;
+                AppState.aiThinking = false;
+                if (AppState.mode === 'xiangqi') runXiangqiAI();
+                else runBanqiAI();
+            }, 380);
+        }
+
+        function runXiangqiAI() {
+            const aiColor = 'black';
+            const allMoves = [];
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const p = AppState.board[r][c];
+                    if (p && p.color === aiColor) {
+                        getXiangqiValidMoves(AppState.board, r, c).forEach(m => {
+                            allMoves.push({ fromR: r, fromC: c, toR: m.r, toC: m.c });
+                        });
+                    }
+                }
+            }
+            if (allMoves.length === 0) return;
+
+            let chosenMove = null;
+            if (AppState.opponent === 'ai-easy') {
+                const captures = allMoves.filter(m => AppState.board[m.toR][m.toC] !== null);
+                chosenMove = (captures.length > 0 && Math.random() < 0.72)
+                    ? captures[Math.floor(Math.random() * captures.length)]
+                    : allMoves[Math.floor(Math.random() * allMoves.length)];
+            } else {
+                let bestScore = -Infinity;
+                allMoves.sort(() => Math.random() - 0.5);
+                for (const m of allMoves) {
+                    const sim = cloneBoard(AppState.board);
+                    const moving = sim[m.fromR][m.fromC];
+                    sim[m.toR][m.toC] = moving;
+                    sim[m.fromR][m.fromC] = null;
+
+                    let score = evaluateXiangqiBoard(sim, aiColor);
+                    if (moving.type === 'P' && m.toR >= 5) score += 32;
+                    if (isKingInCheck(sim, 'red')) score += 70;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        chosenMove = m;
+                    }
+                }
+            }
+            if (chosenMove) executeXiangqiMove(chosenMove.fromR, chosenMove.fromC, chosenMove.toR, chosenMove.toC);
+        }
+
+        function evaluateXiangqiBoard(board, aiColor) {
+            let score = 0;
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const p = board[r][c];
+                    if (p) {
+                        const val = XIANGQI_VALUE[p.type] || 0;
+                        score += (p.color === aiColor) ? val : -val;
+                    }
+                }
+            }
+            return score;
+        }
+
+        function runBanqiAI() {
+            const aiColor = AppState.playerColors.p2;
+            const captureMoves = [], normalMoves = [], unrevealedCells = [];
+
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = AppState.board[r][c];
+                    if (p && !p.revealed) unrevealedCells.push({ r, c });
+                    else if (p && p.revealed && p.color === aiColor) {
+                        getBanqiValidMoves(AppState.board, r, c).forEach(m => {
+                            if (m.isCapture) captureMoves.push({ fromR: r, fromC: c, toR: m.r, toC: m.c });
+                            else normalMoves.push({ fromR: r, fromC: c, toR: m.r, toC: m.c });
+                        });
+                    }
+                }
+            }
+
+            if (captureMoves.length > 0) {
+                captureMoves.sort((a, b) => BANQI_RANK[AppState.board[b.toR][b.toC].type] - BANQI_RANK[AppState.board[a.toR][a.toC].type]);
+                const pick = AppState.opponent === 'ai-normal' ? captureMoves[0] : captureMoves[Math.floor(Math.random() * captureMoves.length)];
+                AppState.selected = { r: pick.fromR, c: pick.fromC };
+                AppState.validMoves = [{ r: pick.toR, c: pick.toC, isCapture: true }];
+                handleBanqiClick(pick.toR, pick.toC);
+                return;
+            }
+
+            if (unrevealedCells.length > 0 && (normalMoves.length === 0 || Math.random() < 0.76)) {
+                const pick = unrevealedCells[Math.floor(Math.random() * unrevealedCells.length)];
+                handleBanqiClick(pick.r, pick.c);
+                return;
+            }
+
+            if (normalMoves.length > 0) {
+                const move = normalMoves[Math.floor(Math.random() * normalMoves.length)];
+                AppState.selected = { r: move.fromR, c: move.fromC };
+                AppState.validMoves = [{ r: move.toR, c: move.toC, isCapture: false }];
+                handleBanqiClick(move.toR, move.toC);
+            }
+        }
+
+        /* ==========================================================================
+           六、悔棋、狀態同步與輔助函數
+           ========================================================================== */
+        function saveHistorySnapshot() {
+            AppState.history.push({
+                board: cloneBoard(AppState.board),
+                turn: AppState.turn,
+                lastMove: AppState.lastMove ? JSON.parse(JSON.stringify(AppState.lastMove)) : null,
+                playerColors: { ...AppState.playerColors },
+                captured: { red: [...AppState.captured.red], black: [...AppState.captured.black] }
+            });
+            DOM.btnUndo.disabled = false;
+        }
+
+        function undoMove() {
+            if (AppState.history.length === 0 || AppState.aiThinking) return;
+            let stepsToPop = 1;
+            if (AppState.opponent !== 'pvp' && AppState.history.length >= 2) {
+                const aiColor = AppState.mode === 'xiangqi' ? 'black' : AppState.playerColors.p2;
+                if (AppState.turn !== aiColor) stepsToPop = 2;
+            }
+
+            let snapshot = null;
+            for (let i = 0; i < stepsToPop; i++) {
+                if (AppState.history.length > 0) snapshot = AppState.history.pop();
+            }
+
+            if (snapshot) {
+                AppState.board = snapshot.board;
+                AppState.turn = snapshot.turn;
+                AppState.lastMove = snapshot.lastMove;
+                AppState.playerColors = snapshot.playerColors;
+                AppState.captured = snapshot.captured;
+                AppState.selected = null;
+                AppState.validMoves = [];
+                AppState.gameOver = false;
+                DOM.resultModal.classList.remove('show');
+                DOM.btnUndo.disabled = AppState.history.length === 0;
+
+                updateStatusUI();
+                updateCapturedUI();
+                renderBoard();
+                setStatusMessage('已悔棋，請重新走棋', false);
+            }
+        }
+
+        function cloneBoard(board) {
+            return board.map(row => row.map(cell => (cell ? { ...cell } : null)));
+        }
+
+        function setStatusMessage(msg, isAlert) {
+            DOM.mobileStatusMsg.textContent = msg;
+            DOM.desktopStatusMsg.textContent = msg;
+            DOM.mobileStatusMsg.classList.toggle('status-alert', isAlert);
+            DOM.desktopStatusMsg.classList.toggle('status-alert', isAlert);
+        }
+
+        function updateStatusUI() {
+            if (AppState.mode === 'banqi' && AppState.turn === null) {
+                DOM.mobileTurnDot.className = 'turn-dot unknown';
+                DOM.desktopTurnDot.className = 'turn-dot unknown';
+                DOM.mobileTurnText.textContent = '等待首翻';
+                DOM.desktopTurnText.textContent = '等待首翻';
+                return;
+            }
+
+            const isRed = AppState.turn === 'red';
+            const dotClass = `turn-dot ${isRed ? 'red' : 'black'}`;
+            DOM.mobileTurnDot.className = dotClass;
+            DOM.desktopTurnDot.className = dotClass;
+
+            let roleTag = '';
+            if (AppState.opponent !== 'pvp') {
+                const isPlayerTurn = AppState.mode === 'xiangqi' ? isRed : (AppState.turn === AppState.playerColors.p1);
+                roleTag = isPlayerTurn ? ' (您)' : ' (AI)';
+            }
+
+            const label = (isRed ? '紅方執棋' : '黑方執棋') + roleTag;
+            DOM.mobileTurnText.textContent = label;
+            DOM.desktopTurnText.textContent = label;
+
+            if (AppState.mode === 'banqi' && AppState.turn) {
+                const p1Name = AppState.playerColors.p1 === 'red' ? '紅方' : '黑方';
+                const msg = AppState.opponent === 'pvp'
+                    ? `輪到${isRed ? '紅方' : '黑方'}行動（可翻牌或移動）`
+                    : `您執【${p1Name}】，目前輪到${isRed ? '紅方' : '黑方'}`;
+                setStatusMessage(msg, false);
+            }
+        }
+
+        function updateCapturedUI() {
+            const renderList = (color, labelPrefix, container) => {
+                const list = AppState.captured[color];
+                if (list.length === 0) {
+                    container.innerHTML = `<span>${labelPrefix}</span><span style="opacity:0.5">無</span>`;
+                    return;
+                }
+                const badges = list.map(t => `<span class="mini-cap ${color}">${PIECE_LABELS[color][t]}</span>`).join('');
+                container.innerHTML = `<span>${labelPrefix}</span>${badges}`;
+            };
+            renderList('red', '紅方陣亡：', DOM.capRedRow);
+            renderList('black', '黑方陣亡：', DOM.capBlackRow);
+        }
+
+        function endGame(title, desc) {
+            AppState.gameOver = true;
+            DOM.modalTitle.textContent = title;
+            DOM.modalDesc.textContent = desc;
+            setStatusMessage(title, false);
+            setTimeout(() => DOM.resultModal.classList.add('show'), 280);
+        }
+
+        /* ==========================================================================
+           七、全裝置響應式 SVG 棋盤繪製引擎 (Mobile / Tablet / Desktop)
+           ========================================================================== */
+        function renderBoard() {
+            DOM.boardMount.innerHTML = '';
+            if (AppState.mode === 'xiangqi') renderXiangqiBoard();
+            else renderBanqiBoard();
+        }
+
+        function renderXiangqiBoard() {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const isDesktopOrLandscapeTablet = vw >= 820;
+
+            // 精準扣除頂部標題列、狀態列與底部控制欄高度，確保手機直屏一屏完整顯示不需捲動
+            const reservedHeight = isDesktopOrLandscapeTablet ? 110 : 230;
+            const maxBoardW = isDesktopOrLandscapeTablet ? Math.min(vw - 420, 520) : (vw - 32);
+            const maxBoardH = vh - reservedHeight;
+
+            let cellSize = Math.floor(Math.min(maxBoardW / 9.1, maxBoardH / 10.1));
+            cellSize = Math.max(30, Math.min(cellSize, 56));
+
+            const boardW = cellSize * 8;
+            const boardH = cellSize * 9;
+            const pad = Math.floor(cellSize * 0.54);
+
+            const container = document.createElement('div');
+            container.className = 'xiangqi-board';
+            container.style.width = `${boardW + pad * 2}px`;
+            container.style.height = `${boardH + pad * 2}px`;
+
+            const svgNS = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(svgNS, 'svg');
+            svg.setAttribute('class', 'board-svg');
+            svg.setAttribute('viewBox', `0 0 ${boardW + pad * 2} ${boardH + pad * 2}`);
+
+            const addLine = (x1, y1, x2, y2, width = 1.4) => {
+                const line = document.createElementNS(svgNS, 'line');
+                line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+                line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+                line.setAttribute('stroke', 'var(--board-line)');
+                line.setAttribute('stroke-width', width);
+                svg.appendChild(line);
+            };
+
+            // 外框雙線
+            const rect = document.createElementNS(svgNS, 'rect');
+            rect.setAttribute('x', pad - 4); rect.setAttribute('y', pad - 4);
+            rect.setAttribute('width', boardW + 8); rect.setAttribute('height', boardH + 8);
+            rect.setAttribute('fill', 'none');
+            rect.setAttribute('stroke', 'var(--board-line)');
+            rect.setAttribute('stroke-width', '2.2');
+            svg.appendChild(rect);
+
+            for (let r = 0; r < 10; r++) addLine(pad, pad + r * cellSize, pad + boardW, pad + r * cellSize);
+            for (let c = 0; c < 9; c++) {
+                const x = pad + c * cellSize;
+                if (c === 0 || c === 8) addLine(x, pad, x, pad + boardH);
+                else {
+                    addLine(x, pad, x, pad + 4 * cellSize);
+                    addLine(x, pad + 5 * cellSize, x, pad + boardH);
+                }
+            }
+
+            // 九宮斜線
+            addLine(pad + 3 * cellSize, pad, pad + 5 * cellSize, pad + 2 * cellSize);
+            addLine(pad + 5 * cellSize, pad, pad + 3 * cellSize, pad + 2 * cellSize);
+            addLine(pad + 3 * cellSize, pad + 7 * cellSize, pad + 5 * cellSize, pad + 9 * cellSize);
+            addLine(pad + 5 * cellSize, pad + 7 * cellSize, pad + 3 * cellSize, pad + 9 * cellSize);
+
+            // 楚河漢界
+            const createRiverText = (text, x, y) => {
+                const t = document.createElementNS(svgNS, 'text');
+                t.setAttribute('x', x); t.setAttribute('y', y);
+                t.setAttribute('fill', 'var(--board-river-text)');
+                t.setAttribute('font-size', Math.floor(cellSize * 0.46));
+                t.setAttribute('font-family', '"Kaiti", "BiauKai", "DFKai-SB", "Noto Serif TC", serif');
+                t.setAttribute('font-weight', 'bold');
+                t.setAttribute('dominant-baseline', 'central');
+                t.setAttribute('text-anchor', 'middle');
+                t.textContent = text;
+                svg.appendChild(t);
+            };
+            createRiverText('楚 河', pad + cellSize * 2, pad + cellSize * 4.5);
+            createRiverText('漢 界', pad + cellSize * 6, pad + cellSize * 4.5);
+
+            // 兵/炮星位十字準星
+            const starCoords = [[2,1],[2,7],[7,1],[7,7],[3,0],[3,2],[3,4],[3,6],[3,8],[6,0],[6,2],[6,4],[6,6],[6,8]];
+            starCoords.forEach(([sr, sc]) => {
+                const cx = pad + sc * cellSize, cy = pad + sr * cellSize;
+                const d = cellSize * 0.09, len = cellSize * 0.17;
+                [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([dx, dy]) => {
+                    if ((sc === 0 && dx < 0) || (sc === 8 && dx > 0)) return;
+                    addLine(cx + dx * d, cy + dy * d, cx + dx * (d + len), cy + dy * d, 1.1);
+                    addLine(cx + dx * d, cy + dy * d, cx + dx * d, cy + dy * (d + len), 1.1);
+                });
+            });
+            container.appendChild(svg);
+
+            if (AppState.lastMove) {
+                [AppState.lastMove.from, AppState.lastMove.to].forEach(pos => {
+                    const marker = document.createElement('div');
+                    marker.className = 'last-move-marker';
+                    marker.style.width = `${cellSize * 0.92}px`;
+                    marker.style.height = `${cellSize * 0.92}px`;
+                    marker.style.left = `${pad + pos.c * cellSize}px`;
+                    marker.style.top = `${pad + pos.r * cellSize}px`;
+                    container.appendChild(marker);
+                });
+            }
+
+            const pieceSize = Math.floor(cellSize * 0.9);
+            const fontSize = Math.floor(pieceSize * 0.56);
+
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const x = pad + c * cellSize, y = pad + r * cellSize;
+                    const piece = AppState.board[r][c];
+                    const moveHint = AppState.validMoves.find(m => m.r === r && m.c === c);
+
+                    if (piece) {
+                        const pEl = document.createElement('div');
+                        pEl.className = `piece ${piece.color}`;
+                        if (AppState.selected && AppState.selected.r === r && AppState.selected.c === c) {
+                            pEl.classList.add('selected');
+                        }
+                        pEl.style.width = `${pieceSize}px`;
+                        pEl.style.height = `${pieceSize}px`;
+                        pEl.style.fontSize = `${fontSize}px`;
+                        pEl.style.left = `${x - pieceSize / 2}px`;
+                        pEl.style.top = `${y - pieceSize / 2}px`;
+                        pEl.textContent = PIECE_LABELS[piece.color][piece.type];
+
+                        if (moveHint && moveHint.isCapture) {
+                            const ring = document.createElement('div');
+                            ring.className = 'capture-target-ring';
+                            pEl.appendChild(ring);
+                        }
+                        pEl.addEventListener('click', () => handleCellClick(r, c));
+                        container.appendChild(pEl);
+                    } else {
+                        const node = document.createElement('div');
+                        node.className = 'grid-node';
+                        node.style.width = `${cellSize * 0.92}px`;
+                        node.style.height = `${cellSize * 0.92}px`;
+                        node.style.left = `${x}px`;
+                        node.style.top = `${y}px`;
+
+                        if (moveHint) {
+                            const dot = document.createElement('div');
+                            dot.className = 'valid-move-dot';
+                            node.appendChild(dot);
+                        }
+                        node.addEventListener('click', () => handleCellClick(r, c));
+                        container.appendChild(node);
+                    }
+                }
+            }
+            DOM.boardMount.appendChild(container);
+        }
+
+        function renderBanqiBoard() {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const isMobilePortrait = vw <= 560;
+            const isDesktopOrLandscapeTablet = vw >= 820;
+
+            const board = document.createElement('div');
+            board.className = 'banqi-board' + (isMobilePortrait ? ' portrait-grid' : '');
+
+            let cellSize;
+            if (isMobilePortrait) {
+                // 手機直屏：採用 4列 x 8行 直向配置，讓每顆棋子達 65~78px 超大觸控面積
+                const maxW = vw - 36;
+                const maxH = vh - 245;
+                cellSize = Math.floor(Math.min(maxW / 4, maxH / 8));
+                cellSize = Math.max(46, Math.min(cellSize, 76));
+                board.style.width = `${cellSize * 4}px`;
+                board.style.height = `${cellSize * 8}px`;
+            } else {
+                // 平板與桌機：標準 8列 x 4行 橫向配置
+                const maxW = isDesktopOrLandscapeTablet ? Math.min(vw - 420, 580) : (vw - 36);
+                const maxH = vh - 220;
+                cellSize = Math.floor(Math.min(maxW / 8, maxH / 4));
+                cellSize = Math.max(48, Math.min(cellSize, 74));
+                board.style.width = `${cellSize * 8}px`;
+                board.style.height = `${cellSize * 4}px`;
+            }
+
+            const fontSize = Math.floor(cellSize * 0.48);
+
+            // 若為手機直屏 4x8 視覺轉置渲染，邏輯座標 (r: 0~3, c: 0~7) 映射為直向排列
+            const renderOrder = [];
+            if (isMobilePortrait) {
+                for (let c = 0; c < 8; c++) {
+                    for (let r = 0; r < 4; r++) {
+                        renderOrder.push({ r, c });
+                    }
+                }
+            } else {
+                for (let r = 0; r < 4; r++) {
+                    for (let c = 0; c < 8; c++) {
+                        renderOrder.push({ r, c });
+                    }
+                }
+            }
+
+            for (const { r, c } of renderOrder) {
+                const cellEl = document.createElement('div');
+                cellEl.className = 'banqi-cell';
+
+                if (AppState.lastMove &&
+                    ((AppState.lastMove.from.r === r && AppState.lastMove.from.c === c) ||
+                     (AppState.lastMove.to.r === r && AppState.lastMove.to.c === c))) {
+                    cellEl.classList.add('last-move');
+                }
+
+                const piece = AppState.board[r][c];
+                const moveHint = AppState.validMoves.find(m => m.r === r && m.c === c);
+
+                if (piece) {
+                    const pEl = document.createElement('div');
+                    if (!piece.revealed) {
+                        pEl.className = 'piece hidden-piece';
+                    } else {
+                        pEl.className = `piece ${piece.color}`;
+                        pEl.style.fontSize = `${fontSize}px`;
+                        pEl.textContent = PIECE_LABELS[piece.color][piece.type];
+
+                        if (AppState.selected && AppState.selected.r === r && AppState.selected.c === c) {
+                            pEl.classList.add('selected');
+                        }
+                        if (moveHint && moveHint.isCapture) {
+                            const ring = document.createElement('div');
+                            ring.className = 'capture-target-ring';
+                            pEl.appendChild(ring);
+                        }
+                    }
+                    cellEl.appendChild(pEl);
+                } else if (moveHint) {
+                    const dot = document.createElement('div');
+                    dot.className = 'valid-move-dot';
+                    cellEl.appendChild(dot);
+                }
+
+                cellEl.addEventListener('click', () => handleCellClick(r, c));
+                board.appendChild(cellEl);
+            }
+
+            DOM.boardMount.appendChild(board);
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
